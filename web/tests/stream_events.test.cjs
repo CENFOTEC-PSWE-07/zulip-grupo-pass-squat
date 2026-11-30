@@ -212,6 +212,16 @@ test("update_property", ({override, override_rewire}) => {
     $checkbox = checkbox_for("wildcard_mentions_notify");
     assert.equal($checkbox.prop("checked"), true);
 
+    // Test channel email setting update
+    {
+        sub.channel_email_enabled = true;
+        const stub = make_stub();
+        override(stream_ui_updates, "update_channel_email_setting_controls", stub.f);
+        stream_events.update_property(stream_id, "channel_email_enabled", false);
+        assert.equal(sub.channel_email_enabled, false);
+        assert.equal(stub.num_calls, 1);
+    }
+
     // Test name change
     {
         const stub = make_stub();

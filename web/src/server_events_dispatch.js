@@ -338,6 +338,7 @@ export function dispatch_normal_event(event) {
                 default_code_block_language: noop,
                 default_language: noop,
                 description: noop,
+                channel_email_enabled: noop,
                 digest_emails_enabled: noop,
                 digest_weekday: noop,
                 direct_message_initiator_group: noop,
@@ -390,6 +391,8 @@ export function dispatch_normal_event(event) {
 
                         if (event.property === "name") {
                             electron_bridge?.send_event("realm_name", event.value);
+                        } else if (event.property === "channel_email_enabled") {
+                            stream_ui_updates.update_channel_email_setting_controls();
                         }
                     }
                     break;

@@ -70,6 +70,7 @@ exports.make_realm = (opts = {}) => {
         realm_default_external_accounts: {},
         realm_default_language: "",
         realm_description: "Dummy realm",
+        realm_channel_email_enabled: true,
         realm_digest_emails_enabled: false,
         realm_digest_weekday: 0,
         realm_direct_message_initiator_group: 0,

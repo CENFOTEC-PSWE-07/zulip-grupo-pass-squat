@@ -53,6 +53,18 @@
                   channel_folder_widget_name="folder_id"
                   }}
 
+                {{> ../settings/settings_checkbox
+                  prefix="id_"
+                  setting_name="channel_email_enabled"
+                  is_checked=(lookup sub "channel_email_enabled")
+                  is_disabled=channel_email_setting_disabled
+                  label=(t "Enable email delivery to this channel")
+                  help_link="/help/message-a-channel-by-email"}}
+
+                <div class="channel-email-effective-state">
+                    {{channel_email_status_text}}
+                </div>
+
                 <div class="default-push-notifications">
                     {{> ../settings/settings_checkbox
                       prefix="id_"
@@ -74,6 +86,7 @@
                       intent="neutral"
                       type="button"
                       custom_classes="copy_email_button"
+                      disabled=(not can_generate_channel_email_address)
                       id="copy_stream_email_button"
                       }}
                 </div>

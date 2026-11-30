@@ -36,13 +36,17 @@ API](/api/send-message).
 </ZulipNote>
 
 An organization owner or administrator can disable channel email for the
-organization or for an individual channel. While either setting is disabled,
-emails sent to that channel's addresses will not be delivered. Re-enabling
-the settings restores existing addresses. Anyone who knows an enabled address
-can send email to it. Replies to message notification emails are not affected.
+organization or for an individual channel. Organization settings are under
+**Organization settings > Automated messages and emails**. Channel settings
+are under **Channel settings > Settings**.
 
-These settings can be changed through the API. For a channel, set
-`channel_email_enabled` using [`PATCH /streams/{stream_id}`](/api/update-stream).
+Email delivery requires both the organization and channel settings to be
+enabled. While either setting is disabled, emails sent to that channel's
+addresses will not be delivered. Re-enabling the organization setting does not
+change the stored setting of channels that were disabled individually.
+Re-enabling the settings restores existing addresses. Anyone who knows an
+enabled address can send email to it. Replies to message notification emails
+are not affected.
 
 <FlattenedSteps>
   <NavigationSteps target="relative/gear/channel-settings" />
