@@ -4,7 +4,9 @@ from typing import Any
 
 from django.conf import settings
 from django.utils.text import slugify
+from django.utils.translation import gettext as _
 
+from zerver.lib.exceptions import JsonableError
 from zerver.models import ChannelEmailAddress, Stream, UserProfile
 
 
@@ -47,6 +49,11 @@ def get_email_gateway_message_string_from_address(address: str) -> str:
     msg_string = match.group(1)
 
     return msg_string
+
+
+def check_channel_email_enabled(stream: Stream) -> None:
+    if not stream.realm.channel_email_enabled or not stream.channel_email_enabled:
+        raise JsonableError(_("Email to this channel is disabled."))
 
 
 def get_channel_email_token(stream: Stream, *, creator: UserProfile, sender: UserProfile) -> str:

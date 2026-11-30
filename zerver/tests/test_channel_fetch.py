@@ -454,6 +454,7 @@ class GetStreamsTest(ZulipTestCase):
         hamlet = self.example_user("hamlet")
         iago = self.example_user("iago")
         polonius = self.example_user("polonius")
+        self.set_user_role(hamlet, UserProfile.ROLE_REALM_ADMINISTRATOR)
         realm = get_realm("zulip")
         email_gateway_bot = get_system_bot(settings.EMAIL_GATEWAY_BOT, realm.id)
         denmark_stream = get_stream("Denmark", realm)
@@ -486,9 +487,12 @@ class GetStreamsTest(ZulipTestCase):
 
         self.login("polonius")
         result = self.client_get(f"/json/streams/{denmark_stream.id}/email_address")
-        self.assert_json_error(result, "Invalid channel ID")
+        self.assert_json_error(result, "Must be an organization administrator")
 
         self.subscribe(polonius, "Denmark")
+        result = self.client_get(f"/json/streams/{denmark_stream.id}/email_address")
+        self.assert_json_error(result, "Must be an organization administrator")
+        self.set_user_role(polonius, UserProfile.ROLE_REALM_ADMINISTRATOR)
         result = self.client_get(f"/json/streams/{denmark_stream.id}/email_address")
         json = self.assert_json_success(result)
         email_token = get_channel_email_token(

@@ -37,6 +37,7 @@ from zerver.lib.email_mirror import (
     process_missed_message,
     redact_email_address,
     strip_from_subject,
+    validate_to_address,
 )
 from zerver.lib.email_mirror_helpers import (
     ZulipEmailForwardError,
@@ -50,6 +51,7 @@ from zerver.lib.email_mirror_server import (
     parse_listen_address,
     send_to_postmaster,
 )
+from zerver.lib.exceptions import JsonableError
 from zerver.lib.markdown.from_html import convert_html_to_markdown
 from zerver.lib.message import truncate_topic
 from zerver.lib.send_email import FromAddress
@@ -677,6 +679,7 @@ class TestChannelEmailMessagesPermissions(ZulipTestCase):
         hamlet = self.example_user("hamlet")
         realm = get_realm("zulip")
         channel = get_stream("Denmark", realm)
+        self.set_user_role(hamlet, UserProfile.ROLE_REALM_ADMINISTRATOR)
         self.login("hamlet")
 
         # Sender is the current user itself.
@@ -705,6 +708,120 @@ class TestChannelEmailMessagesPermissions(ZulipTestCase):
             f"/json/streams/{channel.id}/email_address", {"sender_id": othello.id}
         )
         self.assert_json_error(result, "No such bot")
+
+    def test_channel_email_settings(self) -> None:
+        realm = get_realm("zulip")
+        channel = get_stream("Denmark", realm)
+        member = self.example_user("hamlet")
+        admin = self.example_user("iago")
+        self.login_user(admin)
+
+        result = self.client_get(f"/json/streams/{channel.id}/email_address")
+        address = self.assert_json_success(result)["email"]
+        incoming = self.create_incoming_valid_message(address)
+        other_channel = get_stream("Scotland", realm)
+        result = self.client_get(f"/json/streams/{other_channel.id}/email_address")
+        other_address = self.assert_json_success(result)["email"]
+        legacy_token = get_channel_email_token(channel, creator=member, sender=member)
+        legacy_address = encode_email_address(channel.name, legacy_token)
+        legacy_incoming = self.create_incoming_valid_message(legacy_address)
+
+        for endpoint in ("/json/realm", f"/json/streams/{channel.id}"):
+            result = self.client_patch(endpoint, {"channel_email_enabled": "false"})
+            self.assert_json_success(result)
+            result = self.client_get(f"/json/streams/{channel.id}/email_address")
+            self.assert_json_error(result, "Email to this channel is disabled.")
+
+            if endpoint == "/json/realm":
+                with self.assertRaisesRegex(JsonableError, "Email to this channel is disabled"):
+                    validate_to_address(other_address, rate_limit=False)
+            else:
+                validate_to_address(other_address, rate_limit=False)
+
+            for email_address, message in ((address, incoming), (legacy_address, legacy_incoming)):
+                with self.assertRaisesRegex(JsonableError, "Email to this channel is disabled"):
+                    validate_to_address(email_address, rate_limit=False)
+                previous_message_id = most_recent_message(admin).id
+                with self.assertLogs(logger_name, level="INFO") as logs:
+                    process_message(message)
+                self.assertIn("Email to this channel is disabled.", logs.output[0])
+                self.assertEqual(most_recent_message(admin).id, previous_message_id)
+
+            result = self.client_patch(endpoint, {"channel_email_enabled": "true"})
+            self.assert_json_success(result)
+            result = self.client_get(f"/json/streams/{channel.id}/email_address")
+            self.assertEqual(self.assert_json_success(result)["email"], address)
+            validate_to_address(address, rate_limit=False)
+            process_message(incoming)
+            self.assertEqual(most_recent_message(admin).content, "**From:** \n\nmessage body")
+            validate_to_address(legacy_address, rate_limit=False)
+            process_message(legacy_incoming)
+            self.assertEqual(most_recent_message(admin).sender_id, member.id)
+
+        self.assert_json_success(
+            self.client_patch("/json/realm", {"channel_email_enabled": "false"})
+        )
+        self.assert_json_success(
+            self.client_patch(f"/json/streams/{channel.id}", {"channel_email_enabled": "false"})
+        )
+        self.assert_json_success(
+            self.client_patch("/json/realm", {"channel_email_enabled": "true"})
+        )
+        with self.assertRaisesRegex(JsonableError, "Email to this channel is disabled"):
+            validate_to_address(address, rate_limit=False)
+        validate_to_address(other_address, rate_limit=False)
+        result = self.client_get(f"/json/streams/{channel.id}")
+        self.assertFalse(self.assert_json_success(result)["stream"]["channel_email_enabled"])
+
+    def test_channel_email_setting_permissions(self) -> None:
+        realm = get_realm("zulip")
+        channel = get_stream("Denmark", realm)
+        user = self.example_user("hamlet")
+        members_group = NamedUserGroup.objects.get(
+            name=SystemGroups.MEMBERS, realm_for_sharding=realm, is_system_group=True
+        )
+        do_change_stream_group_based_setting(
+            channel,
+            "can_administer_channel_group",
+            members_group,
+            acting_user=self.example_user("iago"),
+        )
+        self.login_user(user)
+        for role in (
+            UserProfile.ROLE_MEMBER,
+            UserProfile.ROLE_MODERATOR,
+            UserProfile.ROLE_GUEST,
+        ):
+            self.set_user_role(user, role)
+            result = self.client_get(f"/json/streams/{channel.id}/email_address")
+            self.assert_json_error(result, "Must be an organization administrator")
+            result = self.client_patch("/json/realm", {"channel_email_enabled": "false"})
+            self.assert_json_error(result, "Must be an organization administrator")
+            result = self.client_patch(
+                f"/json/streams/{channel.id}", {"channel_email_enabled": "false"}
+            )
+            self.assertEqual(result.status_code, 400)
+            self.assertEqual(orjson.loads(result.content)["result"], "error")
+            channel.refresh_from_db()
+            realm.refresh_from_db()
+            self.assertTrue(channel.channel_email_enabled)
+            self.assertTrue(realm.channel_email_enabled)
+
+        self.set_user_role(user, UserProfile.ROLE_MEMBER)
+        result = self.client_patch(
+            f"/json/streams/{channel.id}", {"channel_email_enabled": "false"}
+        )
+        self.assert_json_error(result, "Insufficient permission")
+
+        for role in (UserProfile.ROLE_REALM_ADMINISTRATOR, UserProfile.ROLE_REALM_OWNER):
+            self.set_user_role(user, role)
+            result = self.client_get(f"/json/streams/{channel.id}/email_address")
+            self.assert_json_success(result)
+            for endpoint in ("/json/realm", f"/json/streams/{channel.id}"):
+                result = self.client_patch(endpoint, {"channel_email_enabled": "false"})
+                self.assert_json_success(result)
+                result = self.client_patch(endpoint, {"channel_email_enabled": "true"})
+                self.assert_json_success(result)
 
     def test_creator_with_send_message_permission(self) -> None:
         hamlet = self.example_user("hamlet")
@@ -1286,6 +1403,26 @@ class TestStreamEmailMessagesEmptyBody(ZulipTestCase):
 
 
 class TestMissedMessageEmailMessages(ZulipTestCase):
+    def test_notification_reply_when_channel_email_is_disabled(self) -> None:
+        sender = self.example_user("hamlet")
+        recipient = self.example_user("othello")
+        channel = get_stream("Denmark", sender.realm)
+        self.subscribe(recipient, channel.name)
+        self.send_stream_message(sender, channel.name, "Original message")
+        address = create_missed_message_address(recipient, most_recent_message(recipient))
+        sender.realm.channel_email_enabled = False
+        sender.realm.save(update_fields=["channel_email_enabled"])
+        channel.channel_email_enabled = False
+        channel.save(update_fields=["channel_email_enabled"])
+
+        message = EmailMessage()
+        message.set_content("Notification reply")
+        message["From"] = recipient.delivery_email
+        message["To"] = address
+        validate_to_address(address, rate_limit=False)
+        process_message(message)
+        self.assertEqual(most_recent_message(sender).content, "Notification reply")
+
     def send_dm_and_get_reply_address(
         self,
         sender: UserProfile,

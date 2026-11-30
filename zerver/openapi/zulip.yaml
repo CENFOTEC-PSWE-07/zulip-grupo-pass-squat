@@ -5598,6 +5598,13 @@ paths:
                                         Whether users are allowed to change their own email address in this
                                         organization. This is typically disabled for organizations that
                                         synchronize accounts from LDAP or a similar corporate database.
+                                    channel_email_enabled:
+                                      type: boolean
+                                      description: |
+                                        Whether email can be delivered to channel addresses
+                                        in the organization.
+
+                                        **Changes**: New in Zulip 13.0 (feature level ZF-ce3eb0).
                                     enable_read_receipts:
                                       type: boolean
                                       description: |
@@ -19503,6 +19510,7 @@ paths:
                                 message_retention_days:
                                   nullable: true
                                 default_push_notifications: {}
+                                channel_email_enabled: {}
                                 history_public_to_subscribers: {}
                                 topics_policy: {}
                                 first_message_id:
@@ -21481,6 +21489,12 @@ paths:
                           **Changes**: New in Zulip 7.0 (feature level 162). Previously, there was
                           no time limit for moving messages between channels for users with permission
                           to do so.
+                      realm_channel_email_enabled:
+                        type: boolean
+                        description: |
+                          Whether channel email is enabled for the organization.
+
+                          **Changes**: New in Zulip 13.0 (feature level ZF-ce3eb0).
                       realm_enable_read_receipts:
                         type: boolean
                         description: |
@@ -24559,6 +24573,7 @@ paths:
                                 message_retention_days:
                                   nullable: true
                                 default_push_notifications: {}
+                                channel_email_enabled: {}
                                 history_public_to_subscribers: {}
                                 topics_policy: {}
                                 first_message_id:
@@ -24897,6 +24912,14 @@ paths:
                   $ref: "#/components/schemas/MessageRetentionDays"
                 default_push_notifications:
                   $ref: "#/components/schemas/DefaultPushNotifications"
+                channel_email_enabled:
+                  type: boolean
+                  description: |
+                    Whether email can be delivered to this channel. Only organization
+                    administrators and owners can change this setting.
+
+                    **Changes**: New in Zulip 13.0 (feature level ZF-ce3eb0).
+                  example: true
                 is_archived:
                   description: |
                     A boolean indicating whether the channel is
@@ -25213,6 +25236,8 @@ paths:
                     - $ref: "#/components/schemas/GroupSettingValueUpdate"
 
             encoding:
+              channel_email_enabled:
+                contentType: application/json
               is_private:
                 contentType: application/json
               is_web_public:
@@ -25285,13 +25310,19 @@ paths:
       operationId: get-stream-email-address
       summary: Get channel's email address
       tags: ["channels"]
+      x-requires-administrator: true
       description: |
         Get email address of a channel.
 
-        Note that only users with permission to post messages in the channel
-        can access the channel's email address.
+        Only organization administrators and owners with permission to post
+        messages in the channel can access its email address. Channel email
+        must be enabled for both the channel and the organization.
 
-        **Changes**: Prior to Zulip 12.0 (feature level 448), users without
+        **Changes**: Before Zulip 13.0 (feature level ZF-ce3eb0), users
+        with permission to post could access the address regardless of role,
+        and channel email could not be disabled.
+
+        Prior to Zulip 12.0 (feature level 448), users without
         permission to post messages in the channel could access the channel's email
         if they had metadata access.
 
@@ -27768,6 +27799,7 @@ components:
             message_retention_days:
               nullable: true
             default_push_notifications: {}
+            channel_email_enabled: {}
             history_public_to_subscribers: {}
             topics_policy: {}
             first_message_id:
@@ -27934,6 +27966,13 @@ components:
             - `-1` encodes retaining messages in this channel forever.
 
             **Changes**: New in Zulip 3.0 (feature level 17).
+        channel_email_enabled:
+          type: boolean
+          description: |
+            Whether email can be delivered to this channel, subject to the
+            organization's `channel_email_enabled` setting.
+
+            **Changes**: New in Zulip 13.0 (feature level ZF-ce3eb0).
         default_push_notifications:
           $ref: "#/components/schemas/DefaultPushNotifications"
         history_public_to_subscribers:
@@ -29163,6 +29202,13 @@ components:
             - `-1` encodes retaining messages in this channel forever.
 
             **Changes**: New in Zulip 3.0 (feature level 17).
+        channel_email_enabled:
+          type: boolean
+          description: |
+            Whether email can be delivered to this channel, subject to the
+            organization's `channel_email_enabled` setting.
+
+            **Changes**: New in Zulip 13.0 (feature level ZF-ce3eb0).
         default_push_notifications:
           $ref: "#/components/schemas/DefaultPushNotifications"
         history_public_to_subscribers:
