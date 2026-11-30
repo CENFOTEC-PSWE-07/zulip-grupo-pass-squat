@@ -924,6 +924,7 @@ class BasicStreamFields(BaseEventModel):
     can_resolve_topics_group: int | UserGroupMembersDict
     can_send_message_group: int | UserGroupMembersDict
     can_subscribe_group: int | UserGroupMembersDict
+    channel_email_enabled: bool
     creator_id: int | None
     date_created: int
     default_push_notifications: bool
@@ -998,6 +999,7 @@ class SingleSubscription(BaseEventModel):
     can_resolve_topics_group: int | UserGroupMembersDict
     can_send_message_group: int | UserGroupMembersDict
     can_subscribe_group: int | UserGroupMembersDict
+    channel_email_enabled: bool
     creator_id: int | None
     date_created: int
     default_push_notifications: bool

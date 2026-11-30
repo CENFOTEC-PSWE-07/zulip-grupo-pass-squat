@@ -728,6 +728,8 @@ class Realm(models.Model):
     # they will not be available regardless of users' personal settings.
     enable_read_receipts = models.BooleanField(default=False)
 
+    channel_email_enabled = models.BooleanField(default=True, db_default=True)
+
     # Whether clients should display "(guest)" after names of guest users.
     enable_guest_user_indicator = models.BooleanField(default=True)
 
@@ -754,6 +756,7 @@ class Realm(models.Model):
     property_types: dict[str, type | UnionType] = dict(
         allow_message_editing=bool,
         avatar_changes_disabled=bool,
+        channel_email_enabled=bool,
         default_avatar_source=str,
         default_code_block_language=str,
         default_language=str,

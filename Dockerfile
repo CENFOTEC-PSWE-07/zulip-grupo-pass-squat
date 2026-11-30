@@ -29,12 +29,9 @@ ENV NODE_OPTIONS="--max-old-space-size=1024"
 # Some local checkouts may not preserve executable bits for helper scripts.
 RUN find scripts tools -type f -exec chmod +x {} +
 
-# Keep git index permissions in sync so checkout-index in build-release-tarball
-# writes executable scripts in the temporary release tree.
-RUN (git ls-files scripts tools; echo manage.py) | xargs -r git update-index --chmod=+x
-
-# Build from local working tree even if git status is dirty.
-RUN sed -i '/require_clean_work_tree/d' tools/build-release-tarball
+# Archive the build container's index rather than the host checkout's HEAD.
+RUN sed -i '/require_clean_work_tree/d; s#git archive -o "$TARBALL" "--prefix=$prefix/" HEAD#git archive -o "$TARBALL" "--prefix=$prefix/" "$(git write-tree)"#' tools/build-release-tarball && \
+    grep -Fq 'git archive -o "$TARBALL" "--prefix=$prefix/" "$(git write-tree)"' tools/build-release-tarball
 
 # In local trees with inconsistent file modes, make manage.py executable first
 # and call the helper through python3.
@@ -43,6 +40,11 @@ RUN sed -i 's#\./tools/update-prod-static#chmod +x ./manage.py \&\& python3 ./to
 # Avoid execute-bit dependency for manage.py within temporary release checkouts.
 RUN sed -i 's#\["\./manage.py", "collectstatic"#["python3", "./manage.py", "collectstatic"#' tools/update-prod-static && \
     sed -i 's#\["\./manage.py", "compilemessages"#["python3", "./manage.py", "compilemessages"#' tools/update-prod-static
+
+# Stage the copied working tree only inside the image. Keep executable bits
+# for checkout-index when generating static files.
+RUN git add -A && \
+    (git ls-files scripts tools; echo manage.py) | xargs -r git update-index --chmod=+x
 
 RUN SKIP_VENV_SHELL_WARNING=1 python3 ./tools/lib/provision.py --build-release-tarball-only && \
     uv run --no-sync bash ./tools/build-release-tarball docker && \

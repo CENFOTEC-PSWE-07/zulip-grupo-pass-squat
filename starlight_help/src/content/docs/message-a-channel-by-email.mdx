@@ -31,9 +31,18 @@ API](/api/send-message).
 ### Message a channel by email
 
 <ZulipNote>
-  You will see the button to generate an email address only if you
-  have permission to send messages to this channel.
+  Only organization owners and administrators with permission to send
+  messages to the channel can generate a channel email address.
 </ZulipNote>
+
+An organization owner or administrator can disable channel email for the
+organization or for an individual channel. While either setting is disabled,
+emails sent to that channel's addresses will not be delivered. Re-enabling
+the settings restores existing addresses. Anyone who knows an enabled address
+can send email to it. Replies to message notification emails are not affected.
+
+These settings can be changed through the API. For a channel, set
+`channel_email_enabled` using [`PATCH /streams/{stream_id}`](/api/update-stream).
 
 <FlattenedSteps>
   <NavigationSteps target="relative/gear/channel-settings" />

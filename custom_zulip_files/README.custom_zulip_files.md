@@ -8,3 +8,7 @@ As an example, if you want to test a change to
 the script from zulip/zulip, place it at
 `custom_zulip_files/scripts/setup/generate-self-signed-cert`, make
 your local edits, and then run `docker compose build`.
+
+The local-source Docker build also includes uncommitted changes and
+untracked files that are not Git-ignored. Check the build context for
+sensitive files before building; the host Git index is not changed.

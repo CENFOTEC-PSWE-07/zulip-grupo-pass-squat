@@ -1896,6 +1896,7 @@ def stream_to_dict(
         can_remove_subscribers_group=can_remove_subscribers_group,
         can_resolve_topics_group=can_resolve_topics_group,
         can_subscribe_group=can_subscribe_group,
+        channel_email_enabled=stream.channel_email_enabled,
         creator_id=stream.creator_id,
         date_created=datetime_to_timestamp(stream.date_created),
         default_push_notifications=stream.default_push_notifications,

@@ -178,6 +178,7 @@ class HomeTest(ZulipTestCase):
         "realm_disallow_disposable_email_addresses",
         "realm_domains",
         "realm_email_auth_enabled",
+        "realm_channel_email_enabled",
         "realm_email_changes_disabled",
         "realm_emails_restricted_to_domains",
         "realm_embedded_bots",

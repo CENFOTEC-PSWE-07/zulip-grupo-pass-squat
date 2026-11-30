@@ -52,7 +52,11 @@ from zerver.decorator import (
 )
 from zerver.lib.channel_folders import get_channel_folder_by_id
 from zerver.lib.default_streams import get_default_stream_ids_for_realm
-from zerver.lib.email_mirror_helpers import encode_email_address, get_channel_email_token
+from zerver.lib.email_mirror_helpers import (
+    check_channel_email_enabled,
+    encode_email_address,
+    get_channel_email_token,
+)
 from zerver.lib.exceptions import (
     CannotManageDefaultChannelError,
     JsonableError,
@@ -300,6 +304,7 @@ def update_stream_backend(
     can_resolve_topics_group: Json[GroupSettingChangeRequest] | None = None,
     can_send_message_group: Json[GroupSettingChangeRequest] | None = None,
     can_subscribe_group: Json[GroupSettingChangeRequest] | None = None,
+    channel_email_enabled: Json[bool] | None = None,
     default_push_notifications: Json[bool] | None = None,
     description: ChannelDescription = None,
     folder_id: Json[int | None] | MissingType = Missing,
@@ -319,6 +324,9 @@ def update_stream_backend(
     (stream, sub) = access_stream_for_delete_or_update_requiring_metadata_access(
         user_profile, stream_id
     )
+    if channel_email_enabled is not None and not user_profile.is_realm_admin:
+        raise JsonableError(_("Insufficient permission"))
+
     user_group_membership_details = UserGroupMembershipDetails(user_recursive_group_ids=None)
 
     # Validate that the proposed state for permissions settings is permitted.
@@ -445,6 +453,9 @@ def update_stream_backend(
         do_set_stream_property(
             stream, "default_push_notifications", default_push_notifications, user_profile
         )
+
+    if channel_email_enabled is not None:
+        do_set_stream_property(stream, "channel_email_enabled", channel_email_enabled, user_profile)
 
     if is_archived is not None and not is_archived:
         do_unarchive_stream(stream, stream.name, acting_user=user_profile)
@@ -1387,6 +1398,7 @@ def update_subscription_properties_backend(
     return json_success(request)
 
 
+@require_realm_admin
 @typed_endpoint
 def get_stream_email_address(
     request: HttpRequest,
@@ -1400,6 +1412,7 @@ def get_stream_email_address(
         stream_id,
     )
     access_stream_for_send_message(user_profile, stream, forwarder_user_profile=None)
+    check_channel_email_enabled(stream)
     email_gateway_bot = get_system_bot(settings.EMAIL_GATEWAY_BOT, stream.realm_id)
 
     if sender_id is None or sender_id == email_gateway_bot.id:

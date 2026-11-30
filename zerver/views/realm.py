@@ -111,6 +111,7 @@ def update_realm(
     allow_message_editing: Json[bool] | None = None,
     authentication_methods: Json[dict[str, Any]] | None = None,
     avatar_changes_disabled: Json[bool] | None = None,
+    channel_email_enabled: Json[bool] | None = None,
     can_access_all_users_group: Json[GroupSettingChangeRequest] | None = None,
     can_add_custom_emoji_group: Json[GroupSettingChangeRequest] | None = None,
     can_add_subscribers_group: Json[GroupSettingChangeRequest] | None = None,

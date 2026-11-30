@@ -643,7 +643,7 @@ def check_stream_update(
     elif prop == "folder_id":
         assert extra_keys == set()
         assert value is None or isinstance(value, int)
-    elif prop == "default_push_notifications":
+    elif prop in ("default_push_notifications", "channel_email_enabled"):
         assert extra_keys == set()
         assert isinstance(value, bool)
     else:

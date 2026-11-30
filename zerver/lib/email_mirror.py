@@ -23,6 +23,7 @@ from zerver.lib.display_recipient import get_display_recipient
 from zerver.lib.email_mirror_helpers import (
     ZulipEmailForwardError,
     ZulipEmailForwardUserError,
+    check_channel_email_enabled,
     decode_email_address,
     get_email_gateway_message_string_from_address,
 )
@@ -429,6 +430,7 @@ def is_forwarded(subject: str) -> bool:
 
 def check_access_for_channel_email_address(channel_email_address: ChannelEmailAddress) -> None:
     channel = channel_email_address.channel
+    check_channel_email_enabled(channel)
     sender = channel_email_address.sender
     creator = channel_email_address.creator
     realm = channel_email_address.realm
