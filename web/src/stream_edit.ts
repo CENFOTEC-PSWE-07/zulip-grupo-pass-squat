@@ -501,6 +501,14 @@ export function show_settings_for(node: HTMLElement): void {
         is_business_type_org:
             realm.realm_org_type === settings_config.all_org_type_values.business.code,
         is_admin: current_user.is_admin,
+        channel_email_setting_disabled: !current_user.is_admin,
+        channel_email_effective_enabled:
+            realm.realm_channel_email_enabled && sub.channel_email_enabled,
+        channel_email_status_text:
+            realm.realm_channel_email_enabled && sub.channel_email_enabled
+                ? $t({defaultMessage: "Email delivery is enabled"})
+                : $t({defaultMessage: "Email delivery is paused"}),
+        can_generate_channel_email_address: can_generate_stream_email_address(sub),
         push_notifications_tooltip: get_push_notifications_tooltip(),
         org_level_message_retention_setting: get_display_text_for_realm_message_retention_setting(),
         group_setting_labels: settings_config.all_group_setting_labels.stream,
@@ -584,6 +592,15 @@ export function archive_stream(stream_id: number, $alert_element: JQuery): void 
             dialog_widget.hide_dialog_spinner();
         },
     });
+}
+
+export function can_generate_stream_email_address(sub: StreamSubscription): boolean {
+    return (
+        (current_user.is_owner || current_user.is_admin) &&
+        stream_data.can_post_messages_in_stream(sub) &&
+        realm.realm_channel_email_enabled &&
+        sub.channel_email_enabled
+    );
 }
 
 export function get_stream_email_address(flags: string[], address: string): string {
@@ -700,6 +717,18 @@ function show_stream_email_address_modal(address: string, sub: StreamSubscriptio
     }
 
     function generate_email_address(): void {
+        const current_sub = sub_store.get(sub.stream_id);
+        if (current_sub === undefined || !can_generate_stream_email_address(current_sub)) {
+            ui_report.client_error(
+                $t_html({
+                    defaultMessage:
+                        "This channel cannot receive email with the current organization, channel, or permission settings.",
+                }),
+                $(".channel-email-address-modal-status"),
+            );
+            return;
+        }
+
         const close_on_success = false;
         dialog_widget.submit_api_request(
             channel.get,
@@ -707,6 +736,21 @@ function show_stream_email_address_modal(address: string, sub: StreamSubscriptio
             {sender_id: sender_dropdown_widget.value()},
             {
                 success_continuation(response_data) {
+                    const current_sub = sub_store.get(sub.stream_id);
+                    if (
+                        current_sub === undefined ||
+                        !can_generate_stream_email_address(current_sub)
+                    ) {
+                        ui_report.client_error(
+                            $t_html({
+                                defaultMessage:
+                                    "The settings or permissions changed before the address could be generated.",
+                            }),
+                            $(".channel-email-address-modal-status"),
+                        );
+                        $(".stream-email").children().css("visibility", "hidden");
+                        return;
+                    }
                     const email = z.object({email: z.string()}).parse(response_data).email;
                     const flags = get_checked_tags();
                     address = get_stream_email_address(flags, email);
@@ -845,13 +889,37 @@ export function initialize(): void {
             e.stopPropagation();
 
             const stream_id = get_stream_id(this);
+            const sub = sub_store.get(stream_id);
+            if (sub === undefined) {
+                return;
+            }
+            if (!can_generate_stream_email_address(sub)) {
+                ui_report.client_error(
+                    $t_html({
+                        defaultMessage:
+                            "This channel cannot receive email with the current organization, channel, or permission settings.",
+                    }),
+                    $(".channel-general-settings-status"),
+                );
+                return;
+            }
 
             channel.get({
                 url: "/json/streams/" + stream_id + "/email_address",
                 success(data) {
-                    const address = z.object({email: z.string()}).parse(data).email;
                     const sub = sub_store.get(stream_id);
                     assert(sub !== undefined);
+                    if (!can_generate_stream_email_address(sub)) {
+                        ui_report.client_error(
+                            $t_html({
+                                defaultMessage:
+                                    "The settings or permissions changed before the address could be generated.",
+                            }),
+                            $(".channel-general-settings-status"),
+                        );
+                        return;
+                    }
+                    const address = z.object({email: z.string()}).parse(data).email;
                     show_stream_email_address_modal(address, sub);
                 },
                 error(xhr) {

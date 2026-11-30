@@ -62,6 +62,9 @@ const admin_settings_label = {
     realm_digest_emails_enabled: $t({
         defaultMessage: "Send weekly digest emails to inactive users",
     }),
+    realm_channel_email_enabled: $t({
+        defaultMessage: "Allow channels to receive email",
+    }),
     realm_default_code_block_language: $t({defaultMessage: "Default language for code blocks"}),
     realm_enable_welcome_message_custom_text: $t({
         defaultMessage: "Send a custom Welcome Bot message to new users",
@@ -232,6 +235,7 @@ export function build_page(): void {
         realm_enable_spectator_access: realm.realm_enable_spectator_access,
         settings_send_digest_emails: realm.settings_send_digest_emails,
         realm_send_channel_events_messages: realm.realm_send_channel_events_messages,
+        realm_channel_email_enabled: realm.realm_channel_email_enabled,
         realm_digest_emails_enabled: realm.realm_digest_emails_enabled,
         realm_digest_weekday: realm.realm_digest_weekday,
         development: page_params.development_environment,

@@ -76,6 +76,13 @@
               label=admin_settings_label.realm_send_channel_events_messages
               help_link="/help/configure-automated-notices#notices-about-channels"}}
 
+            {{> settings_checkbox
+              setting_name="realm_channel_email_enabled"
+              prefix="id_"
+              is_checked=realm_channel_email_enabled
+              label=admin_settings_label.realm_channel_email_enabled
+              help_link="/help/message-a-channel-by-email"}}
+
             {{#if settings_send_digest_emails }}
             {{> settings_checkbox
               setting_name="realm_digest_emails_enabled"

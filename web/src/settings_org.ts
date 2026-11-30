@@ -1268,6 +1268,23 @@ export function sync_realm_settings(property: string): void {
     }
 }
 
+export function has_unsupported_setting_parameters(
+    response_data: unknown,
+    data: Record<string, string | number | boolean>,
+): boolean {
+    const response_schema = z.object({
+        ignored_parameters_unsupported: z.optional(z.array(z.string())),
+    });
+    const parsed_response = response_schema.safeParse(response_data);
+    const unsupported_parameters = parsed_response.success
+        ? parsed_response.data.ignored_parameters_unsupported
+        : undefined;
+    return (
+        unsupported_parameters !== undefined &&
+        Object.keys(data).some((property) => unsupported_parameters.includes(property))
+    );
+}
+
 export function save_organization_settings(
     data: Record<string, string | number | boolean>,
     $save_button: JQuery,
@@ -1280,7 +1297,22 @@ export function save_organization_settings(
     channel.patch({
         url: patch_url,
         data,
-        success() {
+        success(response_data) {
+            if (has_unsupported_setting_parameters(response_data, data)) {
+                settings_components.change_save_button_state(
+                    $save_button_container,
+                    "failed",
+                    () => {
+                        ui_report.client_error(
+                            $t_html({
+                                defaultMessage: "The server does not support this setting.",
+                            }),
+                            $failed_alert_elem,
+                        );
+                    },
+                );
+                return;
+            }
             $failed_alert_elem.hide();
             settings_components.change_save_button_state($save_button_container, "succeeded");
             if ("welcome_message_custom_text" in data) {

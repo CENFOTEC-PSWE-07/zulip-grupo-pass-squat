@@ -760,6 +760,34 @@ test("test combined_code_language_options", ({override}) => {
     assert.deepEqual(options_with_realm_playgrounds, expected_options_with_realm_playgrounds);
 });
 
+test("channel_email_unsupported_parameters", () => {
+    assert.equal(
+        settings_org.has_unsupported_setting_parameters(
+            {ignored_parameters_unsupported: ["channel_email_enabled"]},
+            {channel_email_enabled: true},
+        ),
+        true,
+    );
+    assert.equal(
+        settings_org.has_unsupported_setting_parameters(
+            {ignored_parameters_unsupported: ["channel_email_enabled"]},
+            {channel_email_enabled: false, name: "Example"},
+        ),
+        true,
+    );
+    assert.equal(
+        settings_org.has_unsupported_setting_parameters(
+            {ignored_parameters_unsupported: ["name"]},
+            {channel_email_enabled: true},
+        ),
+        false,
+    );
+    assert.equal(
+        settings_org.has_unsupported_setting_parameters({}, {channel_email_enabled: true}),
+        false,
+    );
+});
+
 test("misc", ({override}) => {
     override(current_user, "is_admin", false);
 

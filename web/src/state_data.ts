@@ -521,6 +521,7 @@ export const realm_schema = z.object({
     ),
     realm_default_language: z.string(),
     realm_description: z.string(),
+    realm_channel_email_enabled: z.boolean(),
     realm_digest_emails_enabled: z.boolean(),
     realm_digest_weekday: z.number(),
     realm_direct_message_initiator_group: group_setting_value_schema,

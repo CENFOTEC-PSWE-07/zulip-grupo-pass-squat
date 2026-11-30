@@ -26,6 +26,38 @@ import type {StreamSubscription} from "./sub_store.ts";
 import * as user_groups from "./user_groups.ts";
 import * as util from "./util.ts";
 
+export function update_channel_email_setting_controls(): void {
+    const $stream_settings = $("#stream_settings");
+    $stream_settings.find(".subscription_settings").each(function () {
+        const stream_id = Number($(this).attr("data-stream-id"));
+        const sub = sub_store.get(stream_id);
+        if (sub === undefined) {
+            return;
+        }
+
+        const effective_enabled = realm.realm_channel_email_enabled && sub.channel_email_enabled;
+        $(this)
+            .find("input[name='channel_email_enabled']")
+            .prop("checked", sub.channel_email_enabled)
+            .prop("disabled", !current_user.is_admin);
+        $(this)
+            .find(".channel-email-effective-state")
+            .text(
+                effective_enabled
+                    ? $t({defaultMessage: "Email delivery is enabled"})
+                    : $t({defaultMessage: "Email delivery is paused"}),
+            );
+        $(this)
+            .find(".copy_email_button")
+            .prop(
+                "disabled",
+                !current_user.is_admin ||
+                    !stream_data.can_post_messages_in_stream(sub) ||
+                    !effective_enabled,
+            );
+    });
+}
+
 export function row_for_stream_id(stream_id: number): JQuery {
     return $(`.stream-row[data-stream-id='${CSS.escape(stream_id.toString())}']`);
 }
